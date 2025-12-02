@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>韩语对话练习 - 留学生场景模拟</title>
+
+  <!-- React & Babel -->
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .dot-bounce {
+      animation: bounce 1s infinite;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function KoreanConversationApp() {
+      const [selectedScenario, setSelectedScenario] = useState(null);
+      const [messages, setMessages] = useState([]);
+      const [inputText, setInputText] = useState("");
+      const [isLoading, setIsLoading] = useState(false);
+
+      const scenarios = [
+        {
+          id: "landlord",
+          title: "房东",
+          icon: "🏠",
+          character: "김 사장님 (房东金先生)",
+          greeting: "안녕하세요! 새로 오신 유학생이시죠? 집에 대해 설명해드릴게요.",
+          description: "租房、维修、生活问题"
+        },
+        {
+          id: "professor",
+          title: "教授",
+          icon: "👨‍🏫",
+          character: "이 교수님 (李教授)",
+          greeting: "안녕하세요. 이번 학기 수업에 오신 걸 환영합니다. 질문 있으세요?",
+          description: "课程咨询、作业问题"
+        },
+        {
+          id: "friend",
+          title: "朋友",
+          icon: "👥",
+          character: "민지 (敏智)",
+          greeting: "안녕! 너 중국에서 온 유학생이지? 우리 친구하자!",
+          description: "日常聊天、约饭"
+        },
+        {
+          id: "bank",
+          title: "银行",
+          icon: "🏦",
+          character: "은행 직원 (银行职员)",
+          greeting: "안녕하세요, 고객님. 무엇을 도와드릴까요?",
+          description: "开户、汇款、取款"
+        },
+        {
+          id: "bus",
+          title: "公交车",
+          icon: "🚌",
+          character: "버스 기사님 (公交司机)",
+          greeting: "어디까지 가세요?",
+          description: "问路、购票"
+        },
+        {
+          id: "convenience",
+          title: "便利店",
+          icon: "🏪",
+          character: "편의점 알바생 (便利店员工)",
+          greeting: "어서오세요! 필요하신 거 있으세요?",
+          description: "购物、付款"
+        },
+        {
+          id: "post",
+          title: "邮局",
+          icon: "📮",
+          character: "우체국 직원 (邮局职员)",
+          greeting: "안녕하세요. 무엇을 도와드릴까요?",
+          description: "寄包裹、买邮票"
+        },
+        {
+          id: "restaurant",
+          title: "餐厅",
+          icon: "🍽️",
+          character: "식당 직원 (餐厅服务员)",
+          greeting: "어서오세요! 몇 분이세요?",
+          description: "点餐、结账"
+        }
+      ];
+
+      // 各场景的“AI 教练”模板回复
+      const replyTemplates = {
+        landlord: (userText) => ({
+          ko:
+`좋아요. 방금 이렇게 말씀하셨어요: "${userText}"
+이 장면에서는 보증금, 월세, 관리비, 고장 수리 같은 표현을 많이 연습해 보세요.`,
+          cn:
+`很好，你刚才说的是：“${userText}”。在房东场景里，可以多练习【押金、月租、管理费、维修报修】这些表达。`
+        }),
+        professor: (userText) => ({
+          ko:
+`잘 말씀하셨어요: "${userText}"
+교수님께 이야기할 때는 존댓말과 구체적인 과제·시험 관련 표현을 쓰면 더 자연스러워요.`,
+          cn:
+`你刚才说得很好：“${userText}”。跟教授说话时，多用敬语，把作业、考试相关内容说具体一点，会更自然。`
+        }),
+        friend: (userText) => ({
+          ko:
+`좋아! 친구에게 이렇게 말해 봤네요: "${userText}"
+친구 장면에서는 취미, 음식, 약속 잡기 같은 가벼운 표현을 많이 사용합니다.`,
+          cn:
+`不错！你刚才对朋友说：“${userText}”。在朋友场景里，可以多练习【兴趣、吃什么、约时间见面】这些轻松的句子。`
+        }),
+        bank: (userText) => ({
+          ko:
+`은행에서 이렇게 말씀하셨어요: "${userText}"
+계좌 개설, 송금, 환전, 수수료 묻기 같은 표현을 연습해 보세요.`,
+          cn:
+`你刚才在“银行”场景说：“${userText}”。可以顺便练习【开户、汇款、换钱、问手续费】等表达。`
+        }),
+        bus: (userText) => ({
+          ko:
+`좋습니다: "${userText}"라고 말했어요.
+버스 장면에서는 목적지, 몇 정거장, 환승 여부를 묻는 표현이 자주 쓰입니다.`,
+          cn:
+`很好，你刚才说：“${userText}”。在公交车场景，可以多练习【问目的地、几站、要不要换乘】的表达。`
+        }),
+        convenience: (userText) => ({
+          ko:
+`편의점에서 이렇게 말했네요: "${userText}"
+물건 이름, 개수, 가격, 봉투 필요 여부를 말하는 표현을 연습해 봅시다.`,
+          cn:
+`在便利店场景，你说：“${userText}”。可以多练习【物品名称、数量、询问价格、要不要袋子】这些句型。`
+        }),
+        post: (userText) => ({
+          ko:
+`우체국에서 이렇게 말했어요: "${userText}"
+받는 나라, 등기/일반, 무게와 요금 같은 표현을 함께 익혀 보세요.`,
+          cn:
+`在邮局场景，你刚才说：“${userText}”。可以练习【寄往哪个国家、挂号还是普通、重量和费用】等表达。`
+        }),
+        restaurant: (userText) => ({
+          ko:
+`식당에서 이렇게 주문해 봤네요: "${userText}"
+인원 수, 메뉴 고르기, 맵기 조절, 계산하기 표현을 자주 사용해 보세요.`,
+          cn:
+`在餐厅场景，你说：“${userText}”。可以多练习【人数、点菜、要不要辣、结账】这些实用句子。`
+        })
+      };
+
+      const getGreetingTranslation = (greeting) => {
+        const map = {
+          '안녕하세요! 새로 오신 유학생이시죠? 집에 대해 설명해드릴게요.': '你好！你是新来的留学生吧？我来给你介绍一下房子。',
+          '안녕하세요. 이번 학기 수업에 오신 걸 환영합니다. 질문 있으세요?': '你好，欢迎来上这学期的课。有问题吗？',
+          '안녕! 너 중국에서 온 유학생이지? 우리 친구하자!': '嗨！你是从中国来的留学生吧？我们做朋友吧！',
+          '안녕하세요, 고객님. 무엇을 도와드릴까요?': '您好，请问需要什么帮助？',
+          '어디까지 가세요?': '请问您要坐到哪里？',
+          '어서오세요! 필요하신 거 있으세요?': '欢迎光临！需要什么吗？',
+          '안녕하세요. 무엇을 도와드릴까요?': '您好，请问需要什么帮助？',
+          '어서오세요! 몇 분이세요?': '欢迎光临！请问几位？'
+        };
+        return map[greeting] || '';
+      };
+
+      const startScenario = (scenario) => {
+        setSelectedScenario(scenario);
+        setMessages([{
+          role: "assistant",
+          content: scenario.greeting,
+          translation: getGreetingTranslation(scenario.greeting)
+        }]);
+        setInputText("");
+      };
+
+      const resetConversation = () => {
+        if (!selectedScenario) return;
+        setMessages([{
+          role: "assistant",
+          content: selectedScenario.greeting,
+          translation: getGreetingTranslation(selectedScenario.greeting)
+        }]);
+        setInputText("");
+      };
+
+      const goBack = () => {
+        setSelectedScenario(null);
+        setMessages([]);
+        setInputText("");
+      };
+
+      const sendMessage = () => {
+        if (!inputText.trim() || !selectedScenario || isLoading) return;
+        const userText = inputText.trim();
+
+        // 加入用户消息
+        setMessages(prev => [
+          ...prev,
+          { role: "user", content: userText }
+        ]);
+        setInputText("");
+        setIsLoading(true);
+
+        // 模拟“AI 思考”0.7秒
+        setTimeout(() => {
+          const tmpl = replyTemplates[selectedScenario.id] || ((t) => ({
+            ko: `좋아요. "${t}"라고 말씀하셨어요. 이 장면에서 자주 쓰는 표현을 여러 가지 시도해 보세요.`,
+            cn: `很好，你刚才说：“${t}”。可以多尝试这个场景中常用的句子。`
+          }));
+
+          const { ko, cn } = tmpl(userText);
+          const fullText = `【回应】\n${ko}\n\n【翻译】\n${cn}`;
+
+          setMessages(prev => [
+            ...prev,
+            { role: "assistant", content: fullText }
+          ]);
+          setIsLoading(false);
+        }, 700);
+      };
+
+      // 场景选择页面
+      if (!selectedScenario) {
+        return (
+          <div className="min-h-screen p-6">
+            <div className="max-w-5xl mx-auto space-y-8">
+              <header className="text-center">
+                <h1 className="text-4xl font-bold text-gray-800 mb-2">
+                  🇰🇷 韩语对话练习
+                </h1>
+                <p className="text-gray-600">
+                  留学生生活场景模拟 · 选择一个场景，用韩语练习开口说话
+                </p>
+              </header>
+
+              <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                {scenarios.map(s => (
+                  <button
+                    key={s.id}
+                    onClick={() => startScenario(s)}
+                    className="bg-white rounded-2xl shadow hover:shadow-2xl transition transform hover:-translate-y-1 p-5 text-left flex flex-col items-center gap-2"
+                  >
+                    <div className="text-5xl">{s.icon}</div>
+                    <div className="font-bold text-lg text-gray-800">{s.title}</div>
+                    <div className="text-sm text-gray-600">{s.character}</div>
+                    <div className="text-xs text-gray-500 mt-1">{s.description}</div>
+                  </button>
+                ))}
+              </section>
+
+              <section className="bg-white rounded-2xl shadow p-5">
+                <h2 className="text-xl font-bold text-gray-800 mb-3">💡 使用说明</h2>
+                <ul className="list-disc list-inside space-y-1 text-gray-700 text-sm">
+                  <li>先选择一个生活场景（房东 / 教授 / 便利店 / 银行 等）。</li>
+                  <li>用韩语输入你想说的话，点击“发送”。</li>
+                  <li>系统会模拟该角色，给出自然韩语回复 + 中文解释。</li>
+                  <li>可以多次尝试不同表达，找到更自然的说法。</li>
+                  <li>点击右上角“重新开始”可以清空对话重新练习。</li>
+                </ul>
+              </section>
+            </div>
+          </div>
+        );
+      }
+
+      // 对话页面
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* 顶部栏 */}
+          <div className="bg-white shadow-md">
+            <div className="max-w-4xl mx-auto flex items-center justify-between p-4">
+              <button
+                onClick={goBack}
+                className="flex items-center gap-2 text-gray-600 hover:text-gray-900 text-sm"
+              >
+                <span>🏠</span>
+                <span>返回场景选择</span>
+              </button>
+
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{selectedScenario.icon}</span>
+                <div>
+                  <div className="font-bold text-lg text-gray-800">
+                    {selectedScenario.title}
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {selectedScenario.character}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                onClick={resetConversation}
+                className="bg-indigo-600 text-white text-sm px-3 py-2 rounded-lg hover:bg-indigo-700"
+              >
+                重新开始
+              </button>
+            </div>
+          </div>
+
+          {/* 消息区 */}
+          <div className="flex-1 overflow-y-auto">
+            <div className="max-w-4xl mx-auto p-4 space-y-4">
+              {messages.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={m.role === "user" ? "flex justify-end" : "flex justify-start"}
+                >
+                  <div
+                    className={
+                      "max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap " +
+                      (m.role === "user"
+                        ? "bg-indigo-600 text-white"
+                        : "bg-white text-gray-800 shadow")
+                    }
+                  >
+                    {m.role === "assistant" && (
+                      <div className="text-xs font-semibold text-indigo-600 mb-1">
+                        {selectedScenario.character}
+                      </div>
+                    )}
+                    <div>{m.content}</div>
+                    {m.translation && (
+                      <div className="mt-2 pt-2 border-t border-gray-200 text-xs text-gray-600">
+                        {m.translation}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              {isLoading && (
+                <div className="flex justify-start">
+                  <div className="bg-white rounded-2xl px-4 py-3 shadow text-xs text-gray-600 flex items-center gap-1">
+                    <span className="w-2 h-2 bg-indigo-500 rounded-full dot-bounce"></span>
+                    <span className="w-2 h-2 bg-indigo-500 rounded-full dot-bounce" style={{animationDelay: "0.15s"}}></span>
+                    <span className="w-2 h-2 bg-indigo-500 rounded-full dot-bounce" style={{animationDelay: "0.3s"}}></span>
+                    <span className="ml-2">正在思考回复…</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 输入区 */}
+          <div className="bg-white border-t border-gray-200">
+            <div className="max-w-4xl mx-auto p-4 flex gap-3">
+              <input
+                type="text"
+                className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="用韩语输入你想说的话…"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+              />
+              <button
+                onClick={sendMessage}
+                disabled={!inputText.trim() || isLoading}
+                className="bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                发送
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<KoreanConversationApp />, document.getElementById("root"));
+  </script>
+</body>
+</html>
+
